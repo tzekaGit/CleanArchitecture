@@ -2,7 +2,6 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
-    <AspireVersion>9.5.2</AspireVersion>
     <AspnetVersion>10.0.16</AspnetVersion>
     <EfcoreVersion>10.0.16</EfcoreVersion>
     <MicrosoftExtensionsVersion>10.0.16</MicrosoftExtensionsVersion>
