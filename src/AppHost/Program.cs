@@ -1,10 +1,22 @@
 var builder = DistributedApplication.CreateBuilder(args);
+bool useContainers = false;
 
-var sql = builder.AddSqlServer("sql");
+IResourceBuilder<IResourceWithConnectionString> database;
 
-var database = sql.AddDatabase("CleanArchitectureDb");
+if (useContainers)
+{
+    var sql = builder.AddSqlServer("sql")
+        .WithDataVolume()                              // keep data between runs
+        .WithLifetime(ContainerLifetime.Persistent);   // don't re-create the container every F5
 
-builder.AddProject<Projects.Web>("web")
+    database = sql.AddDatabase("CleanArchitectureConn", databaseName: "CleanArchitectureDb");
+}
+else
+{
+    database = builder.AddConnectionString("CleanArchitectureConn");
+}
+
+builder.AddDotnetProject("web", "../Web/Web.csproj")
     .WithReference(database)
     .WaitFor(database);
 

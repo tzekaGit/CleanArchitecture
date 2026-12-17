@@ -2,7 +2,7 @@
 using CleanArchitecture.Application.TodoLists.Commands.DeleteTodoList;
 using CleanArchitecture.Domain.Entities;
 
-using static Testing;
+using static CleanArchitecture.Application.FunctionalTests.Testing;
 
 namespace CleanArchitecture.Application.FunctionalTests.TodoLists.Commands;
 

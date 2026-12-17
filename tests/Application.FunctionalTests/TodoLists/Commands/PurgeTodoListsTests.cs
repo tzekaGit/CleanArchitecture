@@ -4,7 +4,7 @@ using CleanArchitecture.Application.TodoLists.Commands.CreateTodoList;
 using CleanArchitecture.Application.TodoLists.Commands.PurgeTodoLists;
 using CleanArchitecture.Domain.Entities;
 
-using static Testing;
+using static CleanArchitecture.Application.FunctionalTests.Testing;
 
 namespace CleanArchitecture.Application.FunctionalTests.TodoLists.Commands;
 

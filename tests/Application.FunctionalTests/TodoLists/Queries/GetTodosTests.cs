@@ -2,7 +2,7 @@
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Domain.ValueObjects;
 
-using static Testing;
+using static CleanArchitecture.Application.FunctionalTests.Testing;
 
 namespace CleanArchitecture.Application.FunctionalTests.TodoLists.Queries;
 

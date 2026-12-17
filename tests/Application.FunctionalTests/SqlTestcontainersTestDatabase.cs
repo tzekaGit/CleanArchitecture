@@ -18,25 +18,34 @@ public class SqlTestcontainersTestDatabase : ITestDatabase
 
     public SqlTestcontainersTestDatabase()
     {
-        _container = new MsSqlBuilder()
-            .WithAutoRemove(true)
-            .Build();
+        _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest")
+                      .WithAutoRemove(true)
+                      .Build();
+
     }
 
     public async Task InitialiseAsync()
     {
-        await _container.StartAsync();
-        await _container.ExecScriptAsync($"CREATE DATABASE {DefaultDatabase}");
-
-        var builder = new SqlConnectionStringBuilder(_container.GetConnectionString())
+        bool testcontainer = false;
+        if (testcontainer)
         {
-            InitialCatalog = DefaultDatabase
-        };
+            await _container.StartAsync();
+            await _container.ExecScriptAsync($"CREATE DATABASE {DefaultDatabase}");
 
-        _connectionString = builder.ConnectionString;
+            var builder = new SqlConnectionStringBuilder(_container.GetConnectionString())
+            {
+                InitialCatalog = DefaultDatabase
+            };
 
-        _connection = new SqlConnection(_connectionString);
+            _connectionString = builder.ConnectionString;
 
+            _connection = new SqlConnection(_connectionString);
+
+        }
+        else
+        {
+            _connection = new SqlConnection(_connectionString);
+        }
         var options = new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseSqlServer(_connectionString)
             .ConfigureWarnings(warnings => warnings.Log(RelationalEventId.PendingModelChangesWarning))
@@ -47,7 +56,7 @@ public class SqlTestcontainersTestDatabase : ITestDatabase
         await context.Database.EnsureDeletedAsync();
         await context.Database.EnsureCreatedAsync();
 
-        _respawner = await Respawner.CreateAsync(_connectionString);
+        _respawner = await Respawner.CreateAsync(_connection);
     }
 
     public DbConnection GetConnection()
@@ -62,7 +71,7 @@ public class SqlTestcontainersTestDatabase : ITestDatabase
 
     public async Task ResetAsync()
     {
-        await _respawner.ResetAsync(_connectionString);
+        await _respawner.ResetAsync(_connection);
     }
 
     public async Task DisposeAsync()

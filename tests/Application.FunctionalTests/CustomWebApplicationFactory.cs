@@ -1,15 +1,12 @@
 ﻿using System.Data.Common;
 using CleanArchitecture.Application.Common.Interfaces;
-using CleanArchitecture.Infrastructure.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
-using static Testing;
+using static CleanArchitecture.Application.FunctionalTests.Testing;
 
 namespace CleanArchitecture.Application.FunctionalTests;
 
@@ -28,7 +25,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder
             .UseEnvironment("Testing")
-            .UseSetting("ConnectionStrings:CleanArchitectureDb", _connectionString);
+            .UseSetting("ConnectionStrings:CleanArchitectureConn", _connectionString);
 
         builder.ConfigureTestServices(services =>
         {

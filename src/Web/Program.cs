@@ -1,4 +1,8 @@
+using CleanArchitecture.Application;
+using CleanArchitecture.Infrastructure;
 using CleanArchitecture.Infrastructure.Data;
+using CleanArchitecture.ServiceDefaults;
+using CleanArchitecture.Web;
 
 var builder = WebApplication.CreateBuilder(args);
 

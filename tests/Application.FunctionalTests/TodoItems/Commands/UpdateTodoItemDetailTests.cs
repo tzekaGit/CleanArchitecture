@@ -5,7 +5,7 @@ using CleanArchitecture.Application.TodoLists.Commands.CreateTodoList;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Domain.Enums;
 
-using static Testing;
+using static CleanArchitecture.Application.FunctionalTests.Testing;
 
 namespace CleanArchitecture.Application.FunctionalTests.TodoItems.Commands;
 
