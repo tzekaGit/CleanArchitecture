@@ -1,9 +1,8 @@
 ﻿using System.Reflection;
 using CleanArchitecture.Application.Common.Behaviours;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
-namespace CleanArchitecture.Application;
+namespace Microsoft.Extensions.DependencyInjection;
 
 public static class DependencyInjection
 {

@@ -1,5 +1,3 @@
-using CleanArchitecture.Application;
-using CleanArchitecture.Infrastructure;
 using CleanArchitecture.Infrastructure.Data;
 using CleanArchitecture.ServiceDefaults;
 using CleanArchitecture.Web;
@@ -11,6 +9,7 @@ builder.AddServiceDefaults();
 builder.AddKeyVaultIfConfigured();
 builder.AddApplicationServices();
 builder.AddInfrastructureServices();
+builder.AddSecurityServices();
 builder.AddWebServices();
 
 var app = builder.Build();
