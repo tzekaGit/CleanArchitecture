@@ -10,9 +10,12 @@ namespace CleanArchitecture.Security.Identity;
 public sealed class JwtTokenService : ITokenService
 {
     private readonly JwtSettings _settings;
-    public JwtTokenService(IOptions<JwtSettings> settings)
+    private readonly TimeProvider _time;
+
+    public JwtTokenService(IOptions<JwtSettings> settings, TimeProvider time)
     {
         _settings = settings.Value;
+        _time = time;
     }
 
     public AuthenticationResult CreateToken(string userId, string email, List<string> roleNames, IReadOnlyList<string> scopes)
@@ -21,7 +24,7 @@ public sealed class JwtTokenService : ITokenService
         {
             new Claim(JwtRegisteredClaimNames.Sub, userId),
             new Claim(JwtRegisteredClaimNames.Email, email),
-            new Claim("auth_scheme", "Bearer")
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())   // unique id, needed if you ever add revocation
         };
 
         claims.AddRange(roleNames.Select(r => new Claim(ClaimTypes.Role, r)));
@@ -30,12 +33,14 @@ public sealed class JwtTokenService : ITokenService
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_settings.Secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var expires = DateTime.UtcNow.AddMinutes(_settings.ExpiryMinutes);
+        var now = _time.GetUtcNow().UtcDateTime;
+        var expires = now.AddMinutes(_settings.ExpiryMinutes);
 
         var token = new JwtSecurityToken(
                                 issuer: _settings.Issuer,
                                 audience: _settings.Audience,
                                 claims: claims,
+                                notBefore: now,
                                 expires: expires,
                                 signingCredentials: creds);
 

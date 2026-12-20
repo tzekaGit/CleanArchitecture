@@ -56,8 +56,14 @@ public static class DependencyInjection
             options.AddPolicy(Policies.DeleteUsers, p => p.RequireClaim("scope", "delete"));
         });
 
-        builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Authentication:JwtSettings"));
-        // Validate eagerly so a missing/weak secret stops the app at startup, not on the first request.
+        // Validate eagerly so a missing issuer/audience/lifetime stops the app at startup, not as a silent 401 later.
+        // (The secret itself is checked by GetJwtSecret below.)
+        builder.Services.AddOptions<JwtSettings>()
+            .Bind(builder.Configuration.GetSection("Authentication:JwtSettings"))
+            .Validate(s => !string.IsNullOrWhiteSpace(s.Issuer), "Authentication:JwtSettings:Issuer is required.")
+            .Validate(s => !string.IsNullOrWhiteSpace(s.Audience), "Authentication:JwtSettings:Audience is required.")
+            .Validate(s => s.ExpiryMinutes is > 0 and <= 1440, "Authentication:JwtSettings:ExpiryMinutes must be between 1 and 1440.")
+            .ValidateOnStart();
 
         var jwtSecret = authOption == TokenFormat.Jwt ? GetJwtSecret(builder) : string.Empty;
 
@@ -74,7 +80,11 @@ public static class DependencyInjection
                 ValidateAudience = true,
                 ValidateLifetime = true,
                 ValidateIssuerSigningKey = true,
-                //comming from appSettings.Json
+                // Accept only the algorithm the token service signs with.
+                ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
+                // Default skew is 5 minutes, which silently lengthens every token's lifetime.
+                ClockSkew = TimeSpan.FromMinutes(1),
+                //coming from appsettings.json
                 ValidIssuer = builder.Configuration["Authentication:JwtSettings:Issuer"],
                 ValidAudience = builder.Configuration["Authentication:JwtSettings:Audience"],
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
