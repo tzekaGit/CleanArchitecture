@@ -1,7 +1,7 @@
 ﻿using CleanArchitecture.Application.Common.Models;
 using Microsoft.AspNetCore.Identity;
 
-namespace CleanArchitecture.Security.Identity;
+namespace CleanArchitecture.Infrastructure.Identity;
 
 public static class IdentityResultExtensions
 {

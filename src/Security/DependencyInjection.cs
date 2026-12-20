@@ -1,8 +1,14 @@
-﻿using CleanArchitecture.Application.Common.Interfaces;
+﻿using System.Text;
+using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Constants;
+using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Security.Identity;
+using Dotnet10.Security.Identity;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -10,18 +16,77 @@ public static class DependencyInjection
 {
     public static void AddSecurityServices(this IHostApplicationBuilder builder)
     {
-
-
-        builder.Services.AddAuthentication()
-            .AddBearerToken(IdentityConstants.BearerScheme);
+        var authOption = builder.Configuration.GetValue<TokenFormat>("Authentication:AuthOption");
+        // policies, TokenFormat binding
+        switch (authOption)
+        {
+            case TokenFormat.Bearer: builder.Services.AddAuthentication().AddBearerToken(IdentityConstants.BearerScheme); break;
+            case TokenFormat.Jwt: builder.AddJwtSecurityServices(authOption); break;
+            default: throw new InvalidOperationException($"Unknown token format '{authOption}'.");
+        }
 
         builder.Services.AddAuthorizationBuilder();
-
         builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddAuthorization(options => options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)));
+    }
 
-        builder.Services.AddTransient<IIdentityService, IdentityService>();
+    public static void AddJwtSecurityServices(this IHostApplicationBuilder builder, TokenFormat authOption)
+    {
+        builder.Services.AddTransient<ISecurityService, SecurityService>();
+        builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        builder.Services.AddSingleton<ITokenService, JwtTokenService>();
+        builder.Services.AddTransient<ICredentialVerifier<BasicCredential>, BasicCredentialVerifier>();
 
         builder.Services.AddAuthorization(options =>
-            options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)));
+        {
+            // Secure by default: every endpoint requires an authenticated user unless it opts out with AllowAnonymous().
+            options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)); // deliberately role-only, no scope exists for this yet
+            options.AddPolicy(Policies.ViewUsers, p => p.RequireClaim("scope", "read"));
+            options.AddPolicy(Policies.ManageUsers, p => p.RequireClaim("scope", "write"));
+            options.AddPolicy(Policies.DeleteUsers, p => p.RequireClaim("scope", "delete"));
+        });
+
+        builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection("Authentication:JwtSettings"));
+        // Validate eagerly so a missing/weak secret stops the app at startup, not on the first request.
+
+        var jwtSecret = authOption == TokenFormat.Jwt ? GetJwtSecret(builder) : string.Empty;
+
+        builder.Services.AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(options =>
+        {
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuer = true,
+                ValidateAudience = true,
+                ValidateLifetime = true,
+                ValidateIssuerSigningKey = true,
+                //comming from appSettings.Json
+                ValidIssuer = builder.Configuration["Authentication:JwtSettings:Issuer"],
+                ValidAudience = builder.Configuration["Authentication:JwtSettings:Audience"],
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
+            };
+
+            options.IncludeErrorDetails = true;
+        });
+
+    }
+
+    private static string GetJwtSecret(IHostApplicationBuilder builder)
+    {
+        var secret = builder.Configuration["Authentication:JwtSettings:Secret"];
+
+        if (string.IsNullOrWhiteSpace(secret) || Encoding.UTF8.GetByteCount(secret) < 32)
+            throw new InvalidOperationException(
+                "Authentication:JwtSettings:Secret must be a random value of at least 32 bytes. " +
+                "Set it with 'dotnet user-secrets' or the Authentication__JwtSettings__Secret environment variable.");
+
+        if (!builder.Environment.IsDevelopment() && secret.StartsWith("DEV-ONLY", StringComparison.Ordinal))
+            throw new InvalidOperationException("The development JWT secret must not be used outside the Development environment.");
+
+        return secret;
     }
 }

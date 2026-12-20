@@ -2,6 +2,7 @@
 
 namespace CleanArchitecture.Security.Identity;
 
+
 public class ApplicationUser : IdentityUser
 {
 }
