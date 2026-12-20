@@ -1,25 +1,19 @@
 ﻿using System.Security.Claims;
-using CleanArchitecture.Infrastructure.Identity;
+using CleanArchitecture.Domain.Models;
 using Microsoft.AspNetCore.Identity;
+
+namespace CleanArchitecture.Infrastructure.Identity;
+
 public interface IUserPrincipalProvider
 {
-    Task<ClaimsPrincipal?> GetUserPrincipalAsync(Guid userId);
+    Task<ClaimsPrincipal?> GetUserPrincipalAsync(string userId);
 }
-internal class UserPrincipalProvider : IUserPrincipalProvider
+public class UserPrincipalProvider(UserManager<ApplicationUser> userManager, IUserClaimsPrincipalFactory<ApplicationUser> claimsFactory) : IUserPrincipalProvider
 {
-    private readonly UserManager<ApplicationUser> _userManager;
-    private readonly IUserClaimsPrincipalFactory<ApplicationUser> _claimsFactory;
-
-    public UserPrincipalProvider(UserManager<ApplicationUser> userManager, IUserClaimsPrincipalFactory<ApplicationUser> claimsFactory)
+    public async Task<ClaimsPrincipal?> GetUserPrincipalAsync(string userId)
     {
-        _userManager = userManager;
-        _claimsFactory = claimsFactory;
-    }
-
-    public async Task<ClaimsPrincipal?> GetUserPrincipalAsync(Guid userId)
-    {
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        return user is null ? null : await _claimsFactory.CreateAsync(user);
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        return user is null ? null : await claimsFactory.CreateAsync(user);
     }
 }
 

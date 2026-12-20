@@ -1,6 +1,7 @@
 ﻿using CleanArchitecture.Domain.Constants;
+using CleanArchitecture.Domain.Models;
 using CleanArchitecture.Infrastructure.Data;
-using CleanArchitecture.Security.Identity;
+using CleanArchitecture.Infrastructure.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;

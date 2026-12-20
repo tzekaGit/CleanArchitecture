@@ -1,7 +1,7 @@
 ﻿
 using System.Security.Claims;
 using CleanArchitecture.Application.Common.Interfaces;
-using CleanArchitecture.Security.Identity;
+using CleanArchitecture.Domain.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.Data;
 

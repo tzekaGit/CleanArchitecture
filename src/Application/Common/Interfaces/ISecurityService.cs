@@ -2,11 +2,11 @@
 
 public interface ISecurityService
 {
-    Task<string?> GetUserNameAsync(Guid userId);
+    // Task<string?> GetUserNameAsync(Guid userId);
 
     // Task<bool> IsInRoleAsync(string userId, string role);
 
-    Task<bool> AuthorizeAsync(Guid userId, string policyName);
+    Task<bool> AuthorizeAsync(string userId, string policyName);
 
     //  Task<Result> DeleteUserAsync(string userId);
 }

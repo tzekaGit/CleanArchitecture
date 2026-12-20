@@ -3,7 +3,6 @@ using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Security.Identity;
-using Dotnet10.Security.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -12,11 +11,21 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
+public class AuthenticationSettings
+{
+    public TokenFormat AuthValue { get; set; } = TokenFormat.Bearer;   // upstream behavior if the key is missing
+}
+
 public static class DependencyInjection
 {
     public static void AddSecurityServices(this IHostApplicationBuilder builder)
     {
         var authOption = builder.Configuration.GetValue<TokenFormat>("Authentication:AuthOption");
+        builder.Services.Configure<AuthenticationSettings>(options =>
+        {
+            options.AuthValue = authOption;
+        });
+
         // policies, TokenFormat binding
         switch (authOption)
         {
@@ -25,6 +34,7 @@ public static class DependencyInjection
             default: throw new InvalidOperationException($"Unknown token format '{authOption}'.");
         }
 
+
         builder.Services.AddAuthorizationBuilder();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddAuthorization(options => options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)));
@@ -32,7 +42,7 @@ public static class DependencyInjection
 
     public static void AddJwtSecurityServices(this IHostApplicationBuilder builder, TokenFormat authOption)
     {
-        builder.Services.AddTransient<ISecurityService, SecurityService>();
+
         builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
         builder.Services.AddSingleton<ITokenService, JwtTokenService>();
         builder.Services.AddTransient<ICredentialVerifier<BasicCredential>, BasicCredentialVerifier>();

@@ -1,5 +1,8 @@
-﻿using CleanArchitecture.Security.Identity;
-using Microsoft.AspNetCore.Identity;
+﻿using CleanArchitecture.Application.Users.Commands.Login;
+using CleanArchitecture.Domain.Enums;
+using CleanArchitecture.Domain.Models;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 
 namespace CleanArchitecture.Web.Endpoints;
 
@@ -7,67 +10,88 @@ public class Users : EndpointGroupBase
 {
     public override void Map(RouteGroupBuilder groupBuilder)
     {
-        groupBuilder.MapIdentityApi<ApplicationUser>();
+        var services = ((IEndpointRouteBuilder)groupBuilder).ServiceProvider;
+        var authValue = services.GetRequiredService<IOptions<AuthenticationSettings>>()
+                                  .Value
+                                  .AuthValue;
 
-        var adminUsers = groupBuilder.MapGroup("")
-                                     .RequireAuthorization(policy => policy.RequireRole("Administrator"));
 
 
-        // Get user roles
-        adminUsers.MapGet("/{userId:guid}/roles", async (
-                    Guid userId,
-                    UserManager<ApplicationUser> userManager) =>
-                    {
-                        var user = await userManager.FindByIdAsync(userId.ToString());
-                        if (user is null) return Results.NotFound();
+        if (authValue != TokenFormat.Jwt)
+        {
+            groupBuilder.MapIdentityApi<ApplicationUser>();
+        }
+        else
+            groupBuilder.MapPost(LoginUser, "Login").AllowAnonymous();
 
-                        var roles = await userManager.GetRolesAsync(user);
-                        return Results.Ok(roles);
-                    });
-
-        // Assign a role
-        adminUsers.MapPost("/{userId:guid}/roles", async (
-                    Guid userId,
-                    AssignRoleRequest request,
-                    UserManager<ApplicationUser> userManager,
-                    RoleManager<IdentityRole> roleManager) =>
-                    {
-                        var user = await userManager.FindByIdAsync(userId.ToString());
-                        if (user is null) return Results.NotFound();
-
-                        if (!await roleManager.RoleExistsAsync(request.RoleName))
-                            return Results.BadRequest($"Role '{request.RoleName}' does not exist.");
-
-                        var result = await userManager.AddToRoleAsync(user, request.RoleName);
-                        return result.Succeeded ? Results.NoContent() : Results.BadRequest(result.Errors);
-                    });
-
-        // Remove a role
-        adminUsers.MapDelete("/{userId:guid}/roles/{roleName}", async (
-                    Guid userId,
-                    string roleName,
-                    UserManager<ApplicationUser> userManager) =>
-                    {
-                        var user = await userManager.FindByIdAsync(userId.ToString());
-                        if (user is null) return Results.NotFound();
-
-                        var result = await userManager.RemoveFromRoleAsync(user, roleName);
-                        return result.Succeeded ? Results.NoContent() : Results.BadRequest(result.Errors);
-                    });
-
-        // Delete user
-        adminUsers.MapDelete("/{userId:guid}", async (
-                    Guid userId,
-                    UserManager<ApplicationUser> userManager) =>
-                    {
-                        var user = await userManager.FindByIdAsync(userId.ToString());
-                        if (user is null) return Results.NotFound();
-
-                        var result = await userManager.DeleteAsync(user);
-                        return result.Succeeded ? Results.NoContent() : Results.BadRequest(result.Errors);
-                    });
     }
 
-    public sealed record AssignRoleRequest(string RoleName);
+    [EnableRateLimiting("LoginPolicy")]
+    public async Task<IResult> LoginUser(ISender sender, LoginUserCommand command)
+    {
+        var result = await sender.Send(command);
+        return TypedResults.Ok(result);
+    }
 
+
+
+    //    var adminUsers = groupBuilder.MapGroup("")
+    //                                 .RequireAuthorization(policy => policy.RequireRole("Administrator"));
+
+
+    //    // Get user roles
+    //    adminUsers.MapGet("/{userId:guid}/roles", async (
+    //                Guid userId,
+    //                UserManager<ApplicationUser> userManager) =>
+    //                {
+    //                    var user = await userManager.FindByIdAsync(userId.ToString());
+    //                    if (user is null) return Results.NotFound();
+
+    //                    var roles = await userManager.GetRolesAsync(user);
+    //                    return Results.Ok(roles);
+    //                });
+
+    //    // Assign a role
+    //    adminUsers.MapPost("/{userId:guid}/roles", async (
+    //                Guid userId,
+    //                AssignRoleRequest request,
+    //                UserManager<ApplicationUser> userManager,
+    //                RoleManager<IdentityRole> roleManager) =>
+    //                {
+    //                    var user = await userManager.FindByIdAsync(userId.ToString());
+    //                    if (user is null) return Results.NotFound();
+
+    //                    if (!await roleManager.RoleExistsAsync(request.RoleName))
+    //                        return Results.BadRequest($"Role '{request.RoleName}' does not exist.");
+
+    //                    var result = await userManager.AddToRoleAsync(user, request.RoleName);
+    //                    return result.Succeeded ? Results.NoContent() : Results.BadRequest(result.Errors);
+    //                });
+
+    //    // Remove a role
+    //    adminUsers.MapDelete("/{userId:guid}/roles/{roleName}", async (
+    //                Guid userId,
+    //                string roleName,
+    //                UserManager<ApplicationUser> userManager) =>
+    //                {
+    //                    var user = await userManager.FindByIdAsync(userId.ToString());
+    //                    if (user is null) return Results.NotFound();
+
+    //                    var result = await userManager.RemoveFromRoleAsync(user, roleName);
+    //                    return result.Succeeded ? Results.NoContent() : Results.BadRequest(result.Errors);
+    //                });
+
+    //    // Delete user
+    //    adminUsers.MapDelete("/{userId:guid}", async (
+    //                Guid userId,
+    //                UserManager<ApplicationUser> userManager) =>
+    //                {
+    //                    var user = await userManager.FindByIdAsync(userId.ToString());
+    //                    if (user is null) return Results.NotFound();
+
+    //                    var result = await userManager.DeleteAsync(user);
+    //                    return result.Succeeded ? Results.NoContent() : Results.BadRequest(result.Errors);
+    //                });
+
+    public sealed record AssignRoleRequest(string RoleName);
 }
