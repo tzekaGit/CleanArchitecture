@@ -38,17 +38,8 @@ public static class DependencyInjection
         builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
 
         //builder.Services.AddScoped<ApplicationDbContextInitialiser>();
-        builder.Services.AddAuthentication()
-               .AddBearerToken(IdentityConstants.BearerScheme);
 
-        builder.Services.AddAuthorizationBuilder();
-
-        builder.Services
-            .AddIdentityCore<ApplicationUser>()
-            .AddRoles<IdentityRole>()
-            .AddEntityFrameworkStores<ApplicationDbContext>()
-            .AddApiEndpoints();
-
+        // The authentication scheme (opaque bearer or JWT) is chosen in AddSecurityServices, not here.
         builder.Services.AddIdentityCore<ApplicationUser>(options =>
             {
                 options.Lockout.MaxFailedAccessAttempts = 5;
@@ -59,15 +50,6 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<ApplicationDbContext>()
             .AddApiEndpoints();
 
-
         builder.Services.AddSingleton(TimeProvider.System);
-
-
-        builder.Services.AddSingleton(TimeProvider.System);
-        //builder.Services.AddTransient<IIdentityService, IdentityService>();
-
-        builder.Services.AddAuthorization(options =>
-            options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)));
-
     }
 }

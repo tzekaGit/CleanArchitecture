@@ -6,6 +6,7 @@ using CleanArchitecture.Security.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.IdentityModel.Tokens;
 
@@ -35,26 +36,22 @@ public static class DependencyInjection
         }
 
 
-        builder.Services.AddAuthorizationBuilder();
-        builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddAuthorization(options => options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)));
-    }
+        builder.Services.TryAddSingleton(TimeProvider.System);
 
-    public static void AddJwtSecurityServices(this IHostApplicationBuilder builder, TokenFormat authOption)
-    {
-
-        builder.Services.AddSingleton<IPasswordHasher, PasswordHasher>();
-        builder.Services.AddSingleton<ITokenService, JwtTokenService>();
-        builder.Services.AddTransient<ICredentialVerifier<BasicCredential>, BasicCredentialVerifier>();
-
+        // Policies only read claims, so they are the same for every token format.
         builder.Services.AddAuthorization(options =>
         {
-            // Secure by default: every endpoint requires an authenticated user unless it opts out with AllowAnonymous().
             options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)); // deliberately role-only, no scope exists for this yet
             options.AddPolicy(Policies.ViewUsers, p => p.RequireClaim("scope", "read"));
             options.AddPolicy(Policies.ManageUsers, p => p.RequireClaim("scope", "write"));
             options.AddPolicy(Policies.DeleteUsers, p => p.RequireClaim("scope", "delete"));
         });
+    }
+
+    public static void AddJwtSecurityServices(this IHostApplicationBuilder builder, TokenFormat authOption)
+    {
+
+        builder.Services.AddSingleton<ITokenService, JwtTokenService>();
 
         // Validate eagerly so a missing issuer/audience/lifetime stops the app at startup, not as a silent 401 later.
         // (The secret itself is checked by GetJwtSecret below.)
