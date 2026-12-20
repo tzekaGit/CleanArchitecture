@@ -1,4 +1,5 @@
-﻿using CleanArchitecture.Domain.Constants;
+﻿using System.Security.Claims;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Entities;
 using CleanArchitecture.Domain.Models;
 using Microsoft.AspNetCore.Builder;
@@ -72,6 +73,21 @@ public class ApplicationDbContextInitialiser
         if (_roleManager.Roles.All(r => r.Name != administratorRole.Name))
         {
             await _roleManager.CreateAsync(administratorRole);
+        }
+
+        // Scopes carried by the Administrator role. The ViewUsers/ManageUsers/DeleteUsers policies
+        // read "scope" claims, and the login copies them from the role into the token.
+        var storedAdministratorRole = await _roleManager.FindByNameAsync(Roles.Administrator);
+        if (storedAdministratorRole is not null)
+        {
+            var existingClaims = await _roleManager.GetClaimsAsync(storedAdministratorRole);
+            foreach (var scope in new[] { "read", "write", "delete" })
+            {
+                if (!existingClaims.Any(c => c.Type == "scope" && c.Value == scope))
+                {
+                    await _roleManager.AddClaimAsync(storedAdministratorRole, new Claim("scope", scope));
+                }
+            }
         }
 
         // Default users
