@@ -1,11 +1,10 @@
 ﻿using System.Security.Claims;
 using CleanArchitecture.Application.Common.Interfaces;
-using Microsoft.AspNetCore.Identity.Data;
 
 namespace CleanArchitecture.Application.Users.Commands.Login;
 
 public sealed record AuthenticationResult(string AccessToken, DateTime ExpiresAt, IReadOnlyList<string> Roles, IReadOnlyList<string> Scopes);
-public sealed record LoginUserCommand(LoginRequest LoginRequest) : IRequest<AuthenticationResult>;
+public sealed record LoginUserCommand(string Email, string Password) : IRequest<AuthenticationResult>;
 
 /// <summary>
 /// Handles the login process for a user, validating their credentials and generating an authentication token upon successful validation.
@@ -24,12 +23,12 @@ public sealed class LoginUserCommandHandler(IValidateUserCredentials validateUse
     /// <returns></returns>
     public async Task<AuthenticationResult> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
-        var principal = await validateUserCredentials.ValidateCredentialsAsync(request.LoginRequest);
+        var principal = await validateUserCredentials.ValidateCredentialsAsync(request.Email, request.Password);
         var scopes = principal.FindAll("scope").Select(c => c.Value).Distinct().ToList();
         var roles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
         var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier)!;
         // Use the stored address, not what was typed (casing may differ).
-        var email = principal.FindFirstValue(ClaimTypes.Email) ?? request.LoginRequest.Email;
+        var email = principal.FindFirstValue(ClaimTypes.Email) ?? request.Email;
         return tokenService.CreateToken(userId, email, roles, scopes);
     }
 }

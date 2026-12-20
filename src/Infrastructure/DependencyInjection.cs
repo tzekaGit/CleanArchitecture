@@ -22,6 +22,7 @@ public static class DependencyInjection
         builder.Services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
         builder.Services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
         builder.Services.AddTransient<ISecurityService, SecurityService>();
+        builder.Services.AddScoped<IValidateUserCredentials, ValidateUserCredentials>();
         builder.Services.AddScoped<IUserPrincipalProvider, UserPrincipalProvider>();
 
         builder.Services.AddTransient<CleanArchitecture.Application.Common.Interfaces.IIdentityService, CleanArchitecture.Infrastructure.Identity.IdentityService>();
