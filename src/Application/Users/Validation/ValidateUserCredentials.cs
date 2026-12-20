@@ -10,15 +10,12 @@ namespace CleanArchitecture.Application.Users.Validation;
 public class ValidateUserCredentials : IValidateUserCredentials
 {
     private readonly UserManager<ApplicationUser> userManager;
-    private readonly SignInManager<ApplicationUser> signInManager;
     private readonly IUserClaimsPrincipalFactory<ApplicationUser> claimsFactory;
     public ValidateUserCredentials(
         UserManager<ApplicationUser> userManager,
-        SignInManager<ApplicationUser> signInManager,
         IUserClaimsPrincipalFactory<ApplicationUser> claimsFactory)
     {
         this.userManager = userManager;
-        this.signInManager = signInManager;
         this.claimsFactory = claimsFactory;
     }
     /// <summary>
@@ -32,7 +29,12 @@ public class ValidateUserCredentials : IValidateUserCredentials
     {
         var user = await userManager.FindByEmailAsync(request.Email);
         if (user is null)
+        {
+            // Spend about the same time as a real password check, so the response time
+            // does not reveal which emails are registered.
+            userManager.PasswordHasher.HashPassword(new ApplicationUser(), request.Password);
             throw new UnauthorizedAccessException("Invalid email or password.");
+        }
 
         if (await userManager.IsLockedOutAsync(user))
             throw new UnauthorizedAccessException("Account is temporarily locked. Please try again later.");

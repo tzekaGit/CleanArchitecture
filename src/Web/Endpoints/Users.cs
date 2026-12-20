@@ -1,6 +1,8 @@
 ﻿using CleanArchitecture.Application.Users.Commands.Login;
 using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Domain.Models;
+using CleanArchitecture.Security.Identity;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
@@ -26,8 +28,8 @@ public class Users : EndpointGroupBase
 
     }
 
-    [EnableRateLimiting("LoginPolicy")]
-    public async Task<IResult> LoginUser(ISender sender, LoginUserCommand command)
+    [EnableRateLimiting(RateLimitPolicies.Login)]
+    public async Task<Ok<AuthenticationResult>> LoginUser(ISender sender, LoginUserCommand command)
     {
         var result = await sender.Send(command);
         return TypedResults.Ok(result);

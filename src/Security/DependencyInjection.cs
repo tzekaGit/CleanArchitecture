@@ -1,10 +1,14 @@
 ﻿using System.Text;
+using System.Threading.RateLimiting;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Security.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -45,6 +49,40 @@ public static class DependencyInjection
             options.AddPolicy(Policies.ViewUsers, p => p.RequireClaim("scope", "read"));
             options.AddPolicy(Policies.ManageUsers, p => p.RequireClaim("scope", "write"));
             options.AddPolicy(Policies.DeleteUsers, p => p.RequireClaim("scope", "delete"));
+        });
+
+        builder.AddLoginRateLimiting();
+    }
+
+    /// <summary>
+    /// Adds the middleware the security services rely on. Call it once in Program.cs, after UseExceptionHandler
+    /// and before MapEndpoints. Without it, [EnableRateLimiting] is silently ignored.
+    /// </summary>
+    public static IApplicationBuilder UseSecurityServices(this IApplicationBuilder app)
+    {
+        app.UseRateLimiter();
+        return app;
+    }
+
+    // Per client address. Behind a reverse proxy, enable forwarded headers first,
+    // or every client shares one address (and one limit).
+    private static void AddLoginRateLimiting(this IHostApplicationBuilder builder)
+    {
+        var permitLimit = builder.Configuration.GetValue("Authentication:RateLimit:PermitLimit", 10);
+        var windowSeconds = builder.Configuration.GetValue("Authentication:RateLimit:WindowSeconds", 60);
+
+        builder.Services.AddRateLimiter(options =>
+        {
+            options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            options.AddPolicy(RateLimitPolicies.Login, httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = permitLimit,
+                        Window = TimeSpan.FromSeconds(windowSeconds),
+                        QueueLimit = 0
+                    }));
         });
     }
 

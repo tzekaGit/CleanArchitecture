@@ -37,6 +37,8 @@ app.UseSwaggerUi(settings =>
 
 app.UseExceptionHandler(options => { });
 
+app.UseSecurityServices();
+
 app.Map("/", () => Results.Redirect("/api"));
 
 app.MapDefaultEndpoints();

@@ -14,11 +14,7 @@ public sealed record LoginUserCommand(LoginRequest LoginRequest) : IRequest<Auth
 /// <param name="tokenService"></param>
 public sealed class LoginUserCommandHandler(IValidateUserCredentials validateUserCredentials, ITokenService tokenService) : IRequestHandler<LoginUserCommand, AuthenticationResult>
 {
-
-    // Configurable thresholds (or inject via IOptions<LockoutSettings>)
-    private const int MaxFailedAccessAttempts = 5;
-    private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
-
+    // Lockout thresholds live in IdentityOptions.Lockout (Infrastructure registration).
 
     /// <summary>
     /// Handles the login request by validating user credentials and generating an authentication token if the credentials are valid.   
@@ -32,6 +28,8 @@ public sealed class LoginUserCommandHandler(IValidateUserCredentials validateUse
         var scopes = principal.FindAll("scope").Select(c => c.Value).Distinct().ToList();
         var roles = principal.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
         var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        return tokenService.CreateToken(userId, request.LoginRequest.Email, roles, scopes);
+        // Use the stored address, not what was typed (casing may differ).
+        var email = principal.FindFirstValue(ClaimTypes.Email) ?? request.LoginRequest.Email;
+        return tokenService.CreateToken(userId, email, roles, scopes);
     }
 }
