@@ -3,12 +3,13 @@ using System.Threading.RateLimiting;
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Enums;
+using CleanArchitecture.Security;
 using CleanArchitecture.Security.Identity;
+using CleanArchitecture.Security.Token;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -26,6 +27,11 @@ public static class DependencyInjection
     public static void AddSecurityServices(this IHostApplicationBuilder builder)
     {
         var authOption = builder.Configuration.GetValue<TokenFormat>("Authentication:AuthOption");
+        builder.Services.AddTransient<ISecurityService, SecurityService>();
+        builder.Services.AddScoped<IValidateUserCredentials, ValidateUserCredentials>();
+        builder.Services.AddScoped<IUserPrincipalProvider, UserPrincipalProvider>();
+        builder.Services.AddTransient<IIdentityService, IdentityService>();
+
         builder.Services.Configure<AuthenticationSettings>(options =>
         {
             options.AuthValue = authOption;

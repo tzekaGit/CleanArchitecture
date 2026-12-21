@@ -5,7 +5,7 @@ using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Users.Commands.Login;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-namespace CleanArchitecture.Security.Identity;
+namespace CleanArchitecture.Security.Token;
 
 public sealed class JwtTokenService : ITokenService
 {

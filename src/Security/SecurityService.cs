@@ -1,7 +1,8 @@
 using CleanArchitecture.Application.Common.Interfaces;
+using CleanArchitecture.Security.Identity;
 using Microsoft.AspNetCore.Authorization;
 
-namespace CleanArchitecture.Infrastructure.Identity;
+namespace CleanArchitecture.Security;
 
 public class SecurityService(IUserPrincipalProvider principalProvider, IAuthorizationService authorizationService) : ISecurityService
 {

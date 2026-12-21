@@ -4,7 +4,8 @@ using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Models;
 using Microsoft.AspNetCore.Identity;
 
-namespace CleanArchitecture.Infrastructure.Identity;
+
+namespace CleanArchitecture.Security.Identity;
 
 public class ValidateUserCredentials : IValidateUserCredentials
 {

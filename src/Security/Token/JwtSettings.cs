@@ -1,4 +1,4 @@
-﻿namespace CleanArchitecture.Security.Identity;
+﻿namespace CleanArchitecture.Security.Token;
 
 public sealed class JwtSettings
 {

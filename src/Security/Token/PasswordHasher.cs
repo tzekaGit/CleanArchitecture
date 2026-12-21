@@ -1,7 +1,7 @@
 ﻿using CleanArchitecture.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Identity;
 
-namespace CleanArchitecture.Security.Identity;
+namespace CleanArchitecture.Security.Token;
 
 public sealed class PasswordHasher : IPasswordHasher
 {

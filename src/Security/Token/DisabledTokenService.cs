@@ -1,7 +1,7 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Users.Commands.Login;
 
-namespace CleanArchitecture.Security.Identity;
+namespace CleanArchitecture.Security.Token;
 
 /// <summary>
 /// Registered when Authentication:AuthOption is Bearer. MediatR registers LoginUserCommandHandler in every mode and

@@ -5,7 +5,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
-namespace CleanArchitecture.Infrastructure.Identity;
+
+namespace CleanArchitecture.Security.Identity;
 
 public record RoleDto(string Id, string Name);
 public record UserDto(string Id, string UserName, string? Email);
