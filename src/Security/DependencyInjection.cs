@@ -34,7 +34,11 @@ public static class DependencyInjection
         // policies, TokenFormat binding
         switch (authOption)
         {
-            case TokenFormat.Bearer: builder.Services.AddAuthentication().AddBearerToken(IdentityConstants.BearerScheme); break;
+            case TokenFormat.Bearer:
+                builder.Services.AddAuthentication().AddBearerToken(IdentityConstants.BearerScheme);
+                // LoginUserCommandHandler is registered by MediatR in every mode and needs an ITokenService.
+                builder.Services.AddSingleton<ITokenService, DisabledTokenService>();
+                break;
             case TokenFormat.Jwt: builder.AddJwtSecurityServices(authOption); break;
             default: throw new InvalidOperationException($"Unknown token format '{authOption}'.");
         }
