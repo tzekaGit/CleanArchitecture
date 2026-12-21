@@ -358,11 +358,11 @@
         ],
         "operationId": "LoginUser",
         "requestBody": {
-          "x-name": "command",
+          "x-name": "request",
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LoginUserCommand"
+                "$ref": "#/components/schemas/LoginRequest"
               }
             }
           },
@@ -371,7 +371,14 @@
         },
         "responses": {
           "200": {
-            "description": ""
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationResult"
+                }
+              }
+            }
           }
         }
       }
@@ -635,12 +642,28 @@
           }
         }
       },
-      "LoginUserCommand": {
+      "AuthenticationResult": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "loginRequest": {
-            "$ref": "#/components/schemas/LoginRequest"
+          "accessToken": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
