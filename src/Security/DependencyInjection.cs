@@ -30,7 +30,7 @@ public static class DependencyInjection
         builder.Services.AddTransient<ISecurityService, SecurityService>();
         builder.Services.AddScoped<IValidateUserCredentials, ValidateUserCredentials>();
         builder.Services.AddScoped<IUserPrincipalProvider, UserPrincipalProvider>();
-        builder.Services.AddTransient<IIdentityService, IdentityService>();
+
 
         builder.Services.Configure<AuthenticationSettings>(options =>
         {

@@ -1,7 +1,7 @@
 ﻿using System.Security.Claims;
 using CleanArchitecture.Application.Common.Interfaces;
 
-namespace CleanArchitecture.Application.Users.Commands.Login;
+namespace CleanArchitecture.Application.Users.Commands;
 
 public sealed record AuthenticationResult(string AccessToken, DateTime ExpiresAt, IReadOnlyList<string> Roles, IReadOnlyList<string> Scopes);
 public sealed record LoginUserCommand(string Email, string Password) : IRequest<AuthenticationResult>;

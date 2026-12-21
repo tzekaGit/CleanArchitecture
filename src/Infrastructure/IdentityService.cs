@@ -1,15 +1,14 @@
 using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Application.Common.Models;
+using CleanArchitecture.Application.Common.Security;
+using CleanArchitecture.Application.Users.Records;
 using CleanArchitecture.Domain.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 
-namespace CleanArchitecture.Security.Identity;
-
-public record RoleDto(string Id, string Name);
-public record UserDto(string Id, string UserName, string? Email);
+namespace CleanArchitecture.Infrastructure.Identity;
 
 public class IdentityService(
     UserManager<ApplicationUser> userManager,
@@ -25,10 +24,10 @@ public class IdentityService(
                         .Select(r => new RoleDto(r.Id, r.Name!))
                         .ToListAsync(ct);   // RoleManager.Roles is IQueryable with the EF stores
 
-    public Task<List<UserDto>> GetUsersAsync(CancellationToken ct)
+    public Task<List<UserBreafDto>> GetUsersAsync(CancellationToken ct)
     {
         return userManager.Users
-                        .Select(u => new UserDto(u.Id, u.UserName!, u.Email))
+                        .Select(u => new UserBreafDto(u.Id, u.UserName!, u.Email))
                         .ToListAsync(ct);
     }
 

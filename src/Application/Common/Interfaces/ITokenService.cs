@@ -1,4 +1,4 @@
-﻿using CleanArchitecture.Application.Users.Commands.Login;
+﻿using CleanArchitecture.Application.Users.Commands;
 
 namespace CleanArchitecture.Application.Common.Interfaces;
 

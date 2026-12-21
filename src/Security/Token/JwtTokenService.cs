@@ -2,7 +2,7 @@
 using System.Security.Claims;
 using System.Text;
 using CleanArchitecture.Application.Common.Interfaces;
-using CleanArchitecture.Application.Users.Commands.Login;
+using CleanArchitecture.Application.Users.Commands;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 namespace CleanArchitecture.Security.Token;

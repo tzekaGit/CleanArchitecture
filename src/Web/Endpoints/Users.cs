@@ -1,6 +1,11 @@
-﻿using CleanArchitecture.Application.Users.Commands.Login;
+﻿using CleanArchitecture.Application.Common.Models;
+using CleanArchitecture.Application.Users.Commands;
+using CleanArchitecture.Application.Users.GetTodoItemsWithPagination;
+using CleanArchitecture.Application.Users.Records;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Domain.Models;
+using CleanArchitecture.Infrastructure.Validation;
 using CleanArchitecture.Security.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity.Data;
@@ -18,14 +23,21 @@ public class Users : EndpointGroupBase
                                   .Value
                                   .AuthValue;
 
-
-
         if (authValue != TokenFormat.Jwt)
         {
             groupBuilder.MapIdentityApi<ApplicationUser>();
+
         }
         else
+        {
             groupBuilder.MapPost(LoginUser, "Login").AllowAnonymous();
+            groupBuilder.MapPost(RegisterUser, "Register").AllowAnonymous();
+            groupBuilder.MapGet(GetUsersWithPagination)
+                        .RequireAuthorization(Policies.ViewUsers)
+                        .ValidateRequest<GetUsersWithPaginationQuery>();
+            groupBuilder.MapPut(UpdateUser, "Update/{id}").RequireAuthorization(Policies.ManageUsers);
+        }
+
 
     }
 
@@ -35,7 +47,24 @@ public class Users : EndpointGroupBase
         var result = await sender.Send(new LoginUserCommand(request.Email, request.Password));
         return TypedResults.Ok(result);
     }
+    public async Task<IResult> RegisterUser(ISender sender, RegisterRequest request)
+    {
+        var result = await sender.Send(new RegisterUserCommand(request.Email, request.Password));
+        return TypedResults.Ok(result);
+    }
 
+    public async Task<Ok<PaginatedList<UserBreafDto>>> GetUsersWithPagination(ISender sender, [AsParameters] GetUsersWithPaginationQuery query)
+    {
+        var result = await sender.Send(query);
+        return TypedResults.Ok(result);
+    }
+
+    public async Task<Results<NoContent, BadRequest>> UpdateUser(ISender sender, string id, UpdateUserCommand command)
+    {
+        if (id != command.updatedUser.Id) return TypedResults.BadRequest();
+        await sender.Send(command);
+        return TypedResults.NoContent();
+    }
 
 
     //    var adminUsers = groupBuilder.MapGroup("")

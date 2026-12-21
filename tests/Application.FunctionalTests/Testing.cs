@@ -1,4 +1,5 @@
-﻿using CleanArchitecture.Domain.Constants;
+﻿using CleanArchitecture.Application.Common.Security;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Models;
 using CleanArchitecture.Infrastructure.Data;
 using MediatR;

@@ -1,14 +1,12 @@
 ﻿using System.Security.Claims;
+using CleanArchitecture.Application.Common.Interfaces;
 using CleanArchitecture.Domain.Models;
 using Microsoft.AspNetCore.Identity;
 
 
 namespace CleanArchitecture.Security.Identity;
 
-public interface IUserPrincipalProvider
-{
-    Task<ClaimsPrincipal?> GetUserPrincipalAsync(string userId);
-}
+
 public class UserPrincipalProvider(UserManager<ApplicationUser> userManager, IUserClaimsPrincipalFactory<ApplicationUser> claimsFactory) : IUserPrincipalProvider
 {
     public async Task<ClaimsPrincipal?> GetUserPrincipalAsync(string userId)
