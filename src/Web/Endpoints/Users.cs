@@ -35,7 +35,7 @@ public class Users : EndpointGroupBase
             groupBuilder.MapGet(GetUsersWithPagination)
                         .RequireAuthorization(Policies.ViewUsers)
                         .ValidateRequest<GetUsersWithPaginationQuery>();
-            groupBuilder.MapPut(UpdateUser, "Update/{id}").RequireAuthorization(Policies.ManageUsers);
+            groupBuilder.MapPut(UpdateUser, "Update").RequireAuthorization(Policies.ManageUsers);
         }
 
 

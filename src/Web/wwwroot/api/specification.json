@@ -402,8 +402,15 @@
           "x-position": 1
         },
         "responses": {
-          "200": {
-            "description": ""
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisterUserResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -451,7 +458,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PaginatedListOfUserBreafDto"
+                  "$ref": "#/components/schemas/PaginatedListOfUserBriefDto"
                 }
               }
             }
@@ -464,23 +471,12 @@
         ]
       }
     },
-    "/api/Users/Update/{id}": {
+    "/api/Users/Update": {
       "put": {
         "tags": [
           "Users"
         ],
         "operationId": "UpdateUser",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "x-position": 1
-          }
-        ],
         "requestBody": {
           "x-name": "command",
           "content": {
@@ -491,7 +487,7 @@
             }
           },
           "required": true,
-          "x-position": 2
+          "x-position": 1
         },
         "responses": {
           "204": {
@@ -816,6 +812,15 @@
           }
         }
       },
+      "RegisterUserResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
       "RegisterRequest": {
         "type": "object",
         "additionalProperties": false,
@@ -832,14 +837,14 @@
           }
         }
       },
-      "PaginatedListOfUserBreafDto": {
+      "PaginatedListOfUserBriefDto": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/UserBreafDto"
+              "$ref": "#/components/schemas/UserBriefDto"
             }
           },
           "pageNumber": {
@@ -862,7 +867,7 @@
           }
         }
       },
-      "UserBreafDto": {
+      "UserBriefDto": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
@@ -873,6 +878,10 @@
             "type": "string"
           },
           "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "concurrencyStamp": {
             "type": "string",
             "nullable": true
           }
@@ -882,53 +891,17 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "updatedUser": {
-            "$ref": "#/components/schemas/UserDto"
-          }
-        }
-      },
-      "UserDto": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
           "id": {
             "type": "string"
           },
-          "userName": {
+          "email": {
             "type": "string"
           },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "normalizedEmail": {
-            "type": "string",
-            "nullable": true
-          },
-          "emailConfirmed": {
-            "type": "boolean"
-          },
           "phoneNumber": {
-            "type": "string",
-            "nullable": true
+            "type": "string"
           },
-          "phoneNumberConfirmed": {
-            "type": "boolean"
-          },
-          "twoFactorEnabled": {
-            "type": "boolean"
-          },
-          "lockoutEnd": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "lockoutEnabled": {
-            "type": "boolean"
-          },
-          "accessFailedCount": {
-            "type": "integer",
-            "format": "int32"
+          "concurrencyStamp": {
+            "type": "string"
           }
         }
       },

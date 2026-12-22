@@ -27,7 +27,7 @@ public class IdentityService(
     public Task<List<UserBriefDto>> GetUsersAsync(CancellationToken ct)
     {
         return userManager.Users
-                        .Select(u => new UserBriefDto(u.Id, u.UserName!, u.Email))
+                        .Select(u => new UserBriefDto(u.Id, u.UserName!, u.Email, u.ConcurrencyStamp))
                         .ToListAsync(ct);
     }
 

@@ -28,7 +28,6 @@ public static class DependencyInjection
     {
         var authOption = builder.Configuration.GetValue<TokenFormat>("Authentication:AuthOption");
         builder.Services.AddTransient<ISecurityService, SecurityService>();
-        builder.Services.AddScoped<IValidateUserCredentials, ValidateUserCredentials>();
         builder.Services.AddScoped<IUserPrincipalProvider, UserPrincipalProvider>();
 
 
