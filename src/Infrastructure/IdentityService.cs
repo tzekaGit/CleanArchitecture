@@ -24,10 +24,10 @@ public class IdentityService(
                         .Select(r => new RoleDto(r.Id, r.Name!))
                         .ToListAsync(ct);   // RoleManager.Roles is IQueryable with the EF stores
 
-    public Task<List<UserBreafDto>> GetUsersAsync(CancellationToken ct)
+    public Task<List<UserBriefDto>> GetUsersAsync(CancellationToken ct)
     {
         return userManager.Users
-                        .Select(u => new UserBreafDto(u.Id, u.UserName!, u.Email))
+                        .Select(u => new UserBriefDto(u.Id, u.UserName!, u.Email))
                         .ToListAsync(ct);
     }
 

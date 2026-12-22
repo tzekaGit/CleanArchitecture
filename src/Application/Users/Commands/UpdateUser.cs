@@ -1,13 +1,12 @@
 ﻿using CleanArchitecture.Application.Common.Models;
 using CleanArchitecture.Application.Common.Security;
-using CleanArchitecture.Application.Users.Records;
 using CleanArchitecture.Domain.Models;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Identity;
 
 namespace CleanArchitecture.Application.Users.Commands;
 
-public record UpdateUserCommand(UserDto updatedUser) : IRequest<Result>;
+public sealed record UpdateUserCommand(string Id, string Email, string PhoneNumber, string ConcurrencyStamp) : IRequest<Result>;
 
 public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userManager) : IRequestHandler<UpdateUserCommand, Result>
 {
@@ -16,44 +15,37 @@ public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userMa
         // Create a new ApplicationUser instance with the updated properties
         var user = new ApplicationUser
         {
-            UserName = request.updatedUser.UserName,
-            Email = request.updatedUser.Email,
-            PhoneNumber = request.updatedUser.PhoneNumber,
-            PhoneNumberConfirmed = request.updatedUser.PhoneNumberConfirmed,
-            LockoutEnabled = request.updatedUser.LockoutEnabled,
-            EmailConfirmed = request.updatedUser.EmailConfirmed,
-            LockoutEnd = request.updatedUser.LockoutEnd,
-
+            Id = request.Id,
+            Email = request.Email,
+            PhoneNumber = request.PhoneNumber,
         };
 
         var errors = new List<IdentityError>();
 
         // If there are validation errors, throw a ValidationException with the errors
-        var userDto = await userManager.Users
-                                       .Where(u => u.Email == user.Email)
-                                       .FirstOrDefaultAsync(cancellationToken);
-        // Guard.Against.NotFound(user.UserName, UserBreafDto);
+        var userDto = await userManager.FindByIdAsync(user.Id);
+
+        // Guard.Against.NotFound(user.UserName, UserBriefDto);
         if (userDto == null)
             throw new NotFoundException($"User with Email {user.Email} not found", "Users");
 
-        // Assign the Id of the existing user to the new user instance
-        user.Id = userDto.Id;
+        // Check if the ConcurrencyStamp matches to ensure the user has not been modified by another process
+        if (userDto.ConcurrencyStamp != request.ConcurrencyStamp)
+            throw new NotFoundException($"User with Email {user.Email} has been modified by another user", "Users");
+
 
         // whichever profile fields you expose
         userDto.PhoneNumber = user.PhoneNumber;
-        userDto.PhoneNumberConfirmed = user.PhoneNumberConfirmed;
+        userDto.Email = user.Email;
 
-        foreach (var validator in userManager.UserValidators)
+        // If the phone number has changed, reset the PhoneNumberConfirmed property to false
+        if (user.PhoneNumber != userDto.PhoneNumber)
         {
-            var response = await validator.ValidateAsync(userManager, user);
-            if (!response.Succeeded) errors.AddRange(response.Errors);
+            user.PhoneNumberConfirmed = false;
         }
 
-        if (errors.Count > 0)
-            throw new ValidationException(errors.Select(e => new ValidationFailure("UpdateUser", e.Description)));
-
         //Upgrade the existing user with the new values
-        //UserBreafDto.UserName = user.UserName;
+        //UserBriefDto.UserName = user.UserName;
         var result = await userManager.UpdateAsync(userDto);
 
         if (!result.Succeeded)

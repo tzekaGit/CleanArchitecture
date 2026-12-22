@@ -4,12 +4,11 @@ using FluentValidation.Results;
 
 namespace CleanArchitecture.Application.Users.Commands;
 
-public sealed record RegistrationResult(Result result);
+public sealed record RegistrationResult(Result result, string UserId);
+public sealed record RegisterUserResponse(string Id);
 public sealed record RegisterUserCommand(string Email, string Password) : IRequest<RegistrationResult>;
-
 public sealed class RegisterUserCommandHandler(IIdentityService identityService) : IRequestHandler<RegisterUserCommand, RegistrationResult>
 {
-
     public async Task<RegistrationResult> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
 
@@ -18,7 +17,7 @@ public sealed class RegisterUserCommandHandler(IIdentityService identityService)
         if (!result.Succeeded)
             throw new ValidationException(result.Errors.Select(e => new ValidationFailure("Registration", e)));
 
-        return new RegistrationResult(result);
+        return new RegistrationResult(result, userId);
 
     }
 

@@ -1,10 +1,19 @@
 ﻿using System.Security.Claims;
+using System.Text;
 using CleanArchitecture.Application.Common.Interfaces;
 
 namespace CleanArchitecture.Application.Users.Commands;
 
 public sealed record AuthenticationResult(string AccessToken, DateTime ExpiresAt, IReadOnlyList<string> Roles, IReadOnlyList<string> Scopes);
-public sealed record LoginUserCommand(string Email, string Password) : IRequest<AuthenticationResult>;
+public sealed record LoginUserCommand(string Email, string Password) : IRequest<AuthenticationResult>
+{
+    // Records print every property in ToString(), and the behaviours log the request.
+    private bool PrintMembers(StringBuilder builder)
+    {
+        builder.Append("Email = ").Append(Email);
+        return true;
+    }
+}
 
 /// <summary>
 /// Handles the login process for a user, validating their credentials and generating an authentication token upon successful validation.

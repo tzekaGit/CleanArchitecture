@@ -6,16 +6,16 @@ using Microsoft.AspNetCore.Identity;
 
 namespace CleanArchitecture.Application.Users.GetTodoItemsWithPagination;
 
-public record GetUsersWithPaginationQuery : IRequest<PaginatedList<UserBreafDto>>
+public record GetUsersWithPaginationQuery : IRequest<PaginatedList<UserBriefDto>>
 {
     public string? Email { get; set; }
     public int PageNumber { get; init; } = 1;
     public int PageSize { get; init; } = 10;
 }
 
-public class GetUsersWithPaginationQueryHandler(UserManager<ApplicationUser> userManager, IMapper mapper) : IRequestHandler<GetUsersWithPaginationQuery, PaginatedList<UserBreafDto>>
+public class GetUsersWithPaginationQueryHandler(UserManager<ApplicationUser> userManager, IMapper mapper) : IRequestHandler<GetUsersWithPaginationQuery, PaginatedList<UserBriefDto>>
 {
-    public async Task<PaginatedList<UserBreafDto>> Handle(GetUsersWithPaginationQuery request, CancellationToken cancellationToken)
+    public async Task<PaginatedList<UserBriefDto>> Handle(GetUsersWithPaginationQuery request, CancellationToken cancellationToken)
     {
 
         var QueryValidator = new GetUsersWithPaginationQueryValidator();
@@ -24,7 +24,7 @@ public class GetUsersWithPaginationQueryHandler(UserManager<ApplicationUser> use
         return await userManager.Users
                              .Where(u => u.Email == request.Email || request.Email == null)
                              .OrderBy(x => x.UserName)
-                             .ProjectTo<UserBreafDto>(mapper.ConfigurationProvider)
+                             .ProjectTo<UserBriefDto>(mapper.ConfigurationProvider)
                              .PaginatedListAsync(request.PageNumber, request.PageSize, cancellationToken);
 
 
