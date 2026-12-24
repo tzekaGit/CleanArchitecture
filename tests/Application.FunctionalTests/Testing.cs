@@ -133,6 +133,18 @@ public partial class Testing
         await context.SaveChangesAsync();
     }
 
+    public static async Task UpdateAsync<TEntity>(TEntity entity)
+        where TEntity : class
+    {
+        using var scope = _scopeFactory.CreateScope();
+
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        context.Update(entity);
+
+        await context.SaveChangesAsync();
+    }
+
     public static async Task<int> CountAsync<TEntity>() where TEntity : class
     {
         using var scope = _scopeFactory.CreateScope();

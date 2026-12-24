@@ -35,7 +35,7 @@ public class Users : EndpointGroupBase
             groupBuilder.MapGet(GetUsersWithPagination)
                         .RequireAuthorization(Policies.ViewUsers)
                         .ValidateRequest<GetUsersWithPaginationQuery>();
-            groupBuilder.MapPut(UpdateUser, "Update").RequireAuthorization(Policies.ManageUsers);
+            groupBuilder.MapPut(UpdateUser, "{id}").RequireAuthorization(Policies.ManageUsers);
         }
 
 
@@ -59,10 +59,11 @@ public class Users : EndpointGroupBase
         return TypedResults.Ok(result);
     }
 
-    public async Task<Results<NoContent, BadRequest>> UpdateUser(ISender sender, string Id, UpdateUserCommand command)
+    public async Task<Results<NoContent, BadRequest>> UpdateUser(ISender sender, string id, UpdateUserCommand command)
     {
-        if (Id != command.Id) return TypedResults.BadRequest();
-        var result = await sender.Send(command);
+        if (id != command.Id) return TypedResults.BadRequest();
+
+        await sender.Send(command);
 
         return TypedResults.NoContent();
     }

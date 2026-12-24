@@ -1,58 +1,54 @@
 ﻿using CleanArchitecture.Application.Common.Exceptions;
 using CleanArchitecture.Application.Common.Models;
-using CleanArchitecture.Application.Common.Security;
+using CleanArchitecture.Application.Users.Records;
 using CleanArchitecture.Domain.Models;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Identity;
 
 namespace CleanArchitecture.Application.Users.Commands;
 
-public sealed record UpdateUserCommand(string Id, string Email, string PhoneNumber, string ConcurrencyStamp) : IRequest<Result>;
+// Email is intentionally not part of this command: changing it needs its own flow (verification,
+// UserName kept in sync, security stamp rotated). Phone number is the only plain profile field for now.
+public sealed record UpdateUserCommand(string Id, string? PhoneNumber, string ConcurrencyStamp) : IRequest<Result>;
 
 public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userManager) : IRequestHandler<UpdateUserCommand, Result>
 {
-    async Task<Result> IRequestHandler<UpdateUserCommand, Result>.Handle(UpdateUserCommand request, CancellationToken cancellationToken)
+    public async Task<Result> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
-        // Create a new ApplicationUser instance with the updated properties
-        var user = new ApplicationUser
+        var user = await userManager.FindByIdAsync(request.Id)
+                   ?? throw new NotFoundException("Users", request.Id);
+
+        // The entity was just loaded, so it holds what is stored now. If the stamp differs, someone else saved
+        // after the client loaded its form. Return the stored state (as a DTO, never the entity) so the client can merge.
+        if (user.ConcurrencyStamp != request.ConcurrencyStamp)
+            throw new ConflictException("The user was changed by someone else.", ToDetails(user));
+
+        var phoneNumber = string.IsNullOrWhiteSpace(request.PhoneNumber) ? null : request.PhoneNumber.Trim();
+        if (user.PhoneNumber != phoneNumber)
         {
-            Id = request.Id,
-            Email = request.Email,
-            PhoneNumber = request.PhoneNumber?.Trim(),
-            ConcurrencyStamp = request.ConcurrencyStamp
-        };
-
-        var errors = new List<IdentityError>();
-
-        // If there are validation errors, throw a ValidationException with the errors
-        var userDto = await userManager.FindByIdAsync(user.Id);
-
-        // Guard.Against.NotFound(user.UserName, UserBriefDto);
-        if (userDto == null)
-            throw new NotFoundException($"User with Email {user.Email} not found", "Users");
-
-        // Check if the ConcurrencyStamp matches to ensure the user has not been modified by another process
-
-        if (userDto.ConcurrencyStamp != request.ConcurrencyStamp)
-            throw new ConflictException("The user was changed by someone else.", userDto);
-
-
-        // If the phone number has changed, reset the PhoneNumberConfirmed property to false
-        if (user.PhoneNumber != userDto.PhoneNumber)
-        {
-            userDto.PhoneNumber = user.PhoneNumber;
-            user.PhoneNumberConfirmed = false;
+            user.PhoneNumber = phoneNumber;
+            user.PhoneNumberConfirmed = false;   // a changed number has to be verified again
         }
-        userDto.Email = user.Email;
-        userDto.UserName = user.Email;
-        //Upgrade the existing user with the new values
-        //UserBriefDto.UserName = user.UserName;
-        var result = await userManager.UpdateAsync(userDto);
+
+        // One write: Identity runs the user validators first, so a validation failure leaves nothing stored.
+        var result = await userManager.UpdateAsync(user);
 
         if (!result.Succeeded)
+        {
+            // The narrow race: someone saved between the comparison above and this save.
+            if (result.Errors.Any(e => e.Code == "ConcurrencyFailure"))
+            {
+                var latest = await userManager.Users.AsNoTracking()
+                                              .FirstAsync(u => u.Id == request.Id, cancellationToken);
+                throw new ConflictException("The user was changed by someone else.", ToDetails(latest));
+            }
+
             throw new Common.Exceptions.ValidationException(result.Errors.Select(e => new ValidationFailure("UpdateUser", e.Description)));
+        }
 
-        return result.ToApplicationResult();
-
+        return Result.Success();
     }
+
+    private static UserDetailsDto ToDetails(ApplicationUser user) =>
+        new(user.Id, user.UserName, user.Email, user.PhoneNumber, user.PhoneNumberConfirmed, user.ConcurrencyStamp);
 }

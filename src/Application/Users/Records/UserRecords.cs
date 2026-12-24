@@ -14,6 +14,9 @@ public record UserBriefDto(string Id, string UserName, string? Email, string? Co
     }
 };
 
+/// <summary>The stored state of a user, safe to return to a client (no hashes, stamps or lockout internals).</summary>
+public sealed record UserDetailsDto(string Id, string? UserName, string? Email, string? PhoneNumber, bool PhoneNumberConfirmed, string? ConcurrencyStamp);
+
 public record UserDto : IRequest
 {
     public string Id { get; set; } = null!;
