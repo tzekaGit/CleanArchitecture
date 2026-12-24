@@ -5,7 +5,7 @@ using CleanArchitecture.Domain.Constants;
 
 namespace CleanArchitecture.Application.TodoLists.Commands.PurgeTodoLists;
 
-[Authorize(Roles = Domain.Constants.Roles.Administrator)]
+[Authorize(Roles = Roles.Administrator)]
 [Authorize(Policy = Policies.CanPurge)]
 public record PurgeTodoListsCommand : IRequest;
 
