@@ -17,6 +17,7 @@ public class CustomExceptionHandler : IExceptionHandler
                 { typeof(NotFoundException), HandleNotFoundException },
                 { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException },
                 { typeof(ForbiddenAccessException), HandleForbiddenAccessException },
+                { typeof(ConflictException), HandleConflictException }
             };
     }
 
@@ -83,5 +84,22 @@ public class CustomExceptionHandler : IExceptionHandler
             Title = "Forbidden",
             Type = "https://tools.ietf.org/html/rfc7231#section-6.5.3"
         });
+    }
+
+    private async Task HandleConflictException(HttpContext httpContext, Exception ex)
+    {
+        var exception = (ConflictException)ex;
+        httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status409Conflict,
+            Type = "https://tools.ietf.org/html/rfc7231#section-6.5.8",
+            Title = "The resource was changed by someone else.",
+            Detail = exception.Message
+        };
+        problem.Extensions["current"] = exception.Current;
+
+        await httpContext.Response.WriteAsJsonAsync(problem);
     }
 }

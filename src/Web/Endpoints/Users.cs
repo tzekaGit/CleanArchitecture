@@ -59,12 +59,13 @@ public class Users : EndpointGroupBase
         return TypedResults.Ok(result);
     }
 
-    public async Task<Results<NoContent, BadRequest>> UpdateUser(ISender sender, UpdateUserCommand command)
+    public async Task<Results<NoContent, BadRequest>> UpdateUser(ISender sender, string Id, UpdateUserCommand command)
     {
-        await sender.Send(command);
+        if (Id != command.Id) return TypedResults.BadRequest();
+        var result = await sender.Send(command);
+
         return TypedResults.NoContent();
     }
-
 
     //    var adminUsers = groupBuilder.MapGroup("")
     //                                 .RequireAuthorization(policy => policy.RequireRole("Administrator"));

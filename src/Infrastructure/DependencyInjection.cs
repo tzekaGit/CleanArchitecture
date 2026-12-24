@@ -34,7 +34,7 @@ public static class DependencyInjection
 
         builder.Services.AddScoped<IApplicationDbContext>(provider => provider.GetRequiredService<ApplicationDbContext>());
 
-        //builder.Services.AddScoped<ApplicationDbContextInitialiser>();
+        // builder.Services.AddScoped<ApplicationDbContextInitialiser>();
 
         // The authentication scheme (opaque bearer or JWT) is chosen in AddSecurityServices, not here.
         builder.Services.AddIdentityCore<ApplicationUser>(options =>

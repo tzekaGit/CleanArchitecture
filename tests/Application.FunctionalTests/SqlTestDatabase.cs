@@ -39,7 +39,7 @@ public class SqlTestDatabase : ITestDatabase
 
         await context.Database.EnsureDeletedAsync();
         await context.Database.EnsureCreatedAsync();
-
+        _connection.Open();
         _respawner = await Respawner.CreateAsync(_connection);
     }
 

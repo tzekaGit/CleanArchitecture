@@ -36,6 +36,7 @@
       <PackageReference Include="Respawn" />
       <PackageReference Include="Shouldly" />
       <PackageReference Include="Testcontainers.MsSql" />
+      <PackageReference Include="YamlDotNet" />
     </ItemGroup>
     
     <ItemGroup>

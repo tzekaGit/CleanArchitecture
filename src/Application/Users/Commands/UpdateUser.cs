@@ -1,4 +1,5 @@
-﻿using CleanArchitecture.Application.Common.Models;
+﻿using CleanArchitecture.Application.Common.Exceptions;
+using CleanArchitecture.Application.Common.Models;
 using CleanArchitecture.Application.Common.Security;
 using CleanArchitecture.Domain.Models;
 using FluentValidation.Results;
@@ -17,7 +18,8 @@ public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userMa
         {
             Id = request.Id,
             Email = request.Email,
-            PhoneNumber = request.PhoneNumber,
+            PhoneNumber = request.PhoneNumber?.Trim(),
+            ConcurrencyStamp = request.ConcurrencyStamp
         };
 
         var errors = new List<IdentityError>();
@@ -30,26 +32,25 @@ public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userMa
             throw new NotFoundException($"User with Email {user.Email} not found", "Users");
 
         // Check if the ConcurrencyStamp matches to ensure the user has not been modified by another process
+
         if (userDto.ConcurrencyStamp != request.ConcurrencyStamp)
-            throw new NotFoundException($"User with Email {user.Email} has been modified by another user", "Users");
+            throw new ConflictException("The user was changed by someone else.", userDto);
 
-
-        // whichever profile fields you expose
-        userDto.PhoneNumber = user.PhoneNumber;
-        userDto.Email = user.Email;
 
         // If the phone number has changed, reset the PhoneNumberConfirmed property to false
         if (user.PhoneNumber != userDto.PhoneNumber)
         {
+            userDto.PhoneNumber = user.PhoneNumber;
             user.PhoneNumberConfirmed = false;
         }
-
+        userDto.Email = user.Email;
+        userDto.UserName = user.Email;
         //Upgrade the existing user with the new values
         //UserBriefDto.UserName = user.UserName;
         var result = await userManager.UpdateAsync(userDto);
 
         if (!result.Succeeded)
-            throw new ValidationException(result.Errors.Select(e => new ValidationFailure("UpdateUser", e.Description)));
+            throw new Common.Exceptions.ValidationException(result.Errors.Select(e => new ValidationFailure("UpdateUser", e.Description)));
 
         return result.ToApplicationResult();
 

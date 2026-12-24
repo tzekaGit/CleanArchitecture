@@ -16,6 +16,7 @@
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    <PackageReference Include="YamlDotNet" />
   </ItemGroup>
 
   <ItemGroup>
