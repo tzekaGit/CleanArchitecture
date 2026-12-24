@@ -16,6 +16,15 @@ public class RegisterUserTests : BaseTestFixture
     }
 
     [Test]
+    public async Task ShouldRejectWeakPassword()
+    {
+        var command = new RegisterUserCommand("weak_1@example.com", "abc");
+
+        // Identity's password rules must come back as the application's ValidationException (HTTP 400), not a 500.
+        await Should.ThrowAsync<ValidationException>(() => SendAsync(command));
+    }
+
+    [Test]
     public async Task ShouldRegisterUser()
     {
         var userId = await RunAsDefaultUserAsync();

@@ -11,7 +11,8 @@ public sealed record RegisterUserCommand(string Email, string Password) : IReque
 {
     private bool PrintMembers(StringBuilder builder)
     {
-        builder.Append(", Password = ").Append(Password);
+        // Print only what is safe to log; the behaviours log the request via ToString().
+        builder.Append("Email = ").Append(Email);
         return true;
     }
 };
@@ -23,7 +24,7 @@ public sealed class RegisterUserCommandHandler(IIdentityService identityService)
         var (result, userId) = await identityService.CreateUserAsync(request.Email, request.Password);
 
         if (!result.Succeeded)
-            throw new ValidationException(result.Errors.Select(e => new ValidationFailure("Registration", e)));
+            throw new Common.Exceptions.ValidationException(result.Errors.Select(e => new ValidationFailure("Registration", e)));
 
         return new RegistrationResult(result, userId);
 
