@@ -471,7 +471,7 @@
         ]
       }
     },
-    "/api/Users/Update": {
+    "/api/Users/{id}": {
       "put": {
         "tags": [
           "Users"
@@ -479,8 +479,8 @@
         "operationId": "UpdateUser",
         "parameters": [
           {
-            "name": "Id",
-            "in": "query",
+            "name": "id",
+            "in": "path",
             "required": true,
             "schema": {
               "type": "string"
@@ -905,11 +905,9 @@
           "id": {
             "type": "string"
           },
-          "email": {
-            "type": "string"
-          },
           "phoneNumber": {
-            "type": "string"
+            "type": "string",
+            "nullable": true
           },
           "concurrencyStamp": {
             "type": "string"

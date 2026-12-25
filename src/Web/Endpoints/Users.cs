@@ -68,6 +68,7 @@ public class Users : EndpointGroupBase
         return TypedResults.NoContent();
     }
 
+
     //    var adminUsers = groupBuilder.MapGroup("")
     //                                 .RequireAuthorization(policy => policy.RequireRole("Administrator"));
 
