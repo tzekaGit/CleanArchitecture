@@ -10,7 +10,7 @@ public class RegisterUserTests : BaseTestFixture
     [Test]
     public async Task ShouldRequireMinimumFields()
     {
-        var command = new RegisterUserCommand("test_1@example.com", "Password123!");
+        var command = new RegisterUserCommand("11661F15-482F-4A2B-8102-AF2D8190725E", "test_1@example.com", "Password123!");
 
         await Should.ThrowAsync<ValidationException>(() => SendAsync(command));
     }
@@ -18,7 +18,7 @@ public class RegisterUserTests : BaseTestFixture
     [Test]
     public async Task ShouldRejectWeakPassword()
     {
-        var command = new RegisterUserCommand("weak_1@example.com", "abc");
+        var command = new RegisterUserCommand("11661F15-482F-4A2B-8102-AF2D8190725E", "test_1@example.com", "abc");
 
         // Identity's password rules must come back as the application's ValidationException (HTTP 400), not a 500.
         await Should.ThrowAsync<ValidationException>(() => SendAsync(command));
@@ -29,11 +29,11 @@ public class RegisterUserTests : BaseTestFixture
     {
         var userId = await RunAsDefaultUserAsync();
 
-        var command = new RegisterUserCommand("test_1@example.com", "Password123!");
+        var command = new RegisterUserCommand("11661F15-482F-4A2B-8102-AF2D8190725E", "test_1@example.com", "Password123!");
 
-        var (_, newUserId) = await SendAsync(command);
+        await SendAsync(command);
 
-        var item = await FindAsync<ApplicationUser>(newUserId);
+        var item = await FindAsync<ApplicationUser>(userId);
 
         item.ShouldNotBeNull();
         item.Email.ShouldBe(command.Email);

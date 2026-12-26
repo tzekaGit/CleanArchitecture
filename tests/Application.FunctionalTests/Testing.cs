@@ -1,4 +1,5 @@
 ﻿using CleanArchitecture.Application.Common.Security;
+using CleanArchitecture.Domain.Constants;
 using CleanArchitecture.Domain.Models;
 using CleanArchitecture.Infrastructure.Data;
 using MediatR;
@@ -61,7 +62,7 @@ public partial class Testing
 
     public static async Task<string> RunAsAdministratorAsync()
     {
-        return await RunAsUserAsync("administrator@local", "Administrator1234!", new[] { Domain.Constants.Roles.Administrator });
+        return await RunAsUserAsync("administrator@local", "Administrator1234!", new[] { AppRoles.Administrator });
     }
 
     public static async Task<string> RunAsUserAsync(string userName, string password, string[] roles)

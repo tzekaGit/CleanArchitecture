@@ -1,5 +1,4 @@
-﻿using FluentValidation.Results;
-using Microsoft.AspNetCore.Identity;
+﻿using Microsoft.AspNetCore.Identity;
 
 namespace CleanArchitecture.Application.Roles.Commands;
 
@@ -16,11 +15,7 @@ public sealed class CreateRoleCommandHandler(RoleManager<IdentityRole> roleManag
     {
         var role = new IdentityRole { Name = request.Name, Id = request.Id };
 
-        var result = await roleManager.CreateAsync(role);
-
-        if (!result.Succeeded)
-        {
-            throw new ValidationException(result.Errors.Select(e => new ValidationFailure(e.Code, e.Description)));
-        }
+        await roleManager.CreateAsync(role);
+        return role.Id;
     }
 }

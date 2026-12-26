@@ -57,7 +57,7 @@ public class IdentityService(
         return user?.Email;
     }
 
-    public async Task<(Result Result, string UserId)> CreateUserAsync(string userName, string password)
+    public async Task<(Result Result, string UserId)> CreateUserAsync(string userName, string password, string password1)
     {
         var user = new ApplicationUser
         {

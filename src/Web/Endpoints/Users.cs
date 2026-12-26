@@ -3,14 +3,12 @@ using CleanArchitecture.Application.Users.Commands;
 using CleanArchitecture.Application.Users.GetTodoItemsWithPagination;
 using CleanArchitecture.Application.Users.Records;
 using CleanArchitecture.Domain.Constants;
-using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Domain.Models;
 using CleanArchitecture.Infrastructure.Validation;
 using CleanArchitecture.Security.Identity;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 
 namespace CleanArchitecture.Web.Endpoints;
 
@@ -18,39 +16,35 @@ public class Users : EndpointGroupBase
 {
     public override void Map(RouteGroupBuilder groupBuilder)
     {
-        var services = ((IEndpointRouteBuilder)groupBuilder).ServiceProvider;
-        var authValue = services.GetRequiredService<IOptions<AuthenticationSettings>>()
-                                  .Value
-                                  .AuthValue;
+        // Identity's endpoints are the same for both token formats.
+        var identity = groupBuilder.MapIdentityApi<ApplicationUser>();
 
-        if (authValue != TokenFormat.Jwt)
+        // Rate limit /login only.
+        identity.Add(endpoint =>
         {
-            groupBuilder.MapIdentityApi<ApplicationUser>();
+            if (endpoint is RouteEndpointBuilder route &&
+                route.RoutePattern.RawText?.EndsWith("/login", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                endpoint.Metadata.Add(new EnableRateLimitingAttribute(RateLimitPolicies.Login));
+            }
+        });
 
-        }
-        else
-        {
-            groupBuilder.MapPost(LoginUser, "Login").AllowAnonymous();
-            groupBuilder.MapPost(RegisterUser, "Register").AllowAnonymous();
-            groupBuilder.MapGet(GetUsersWithPagination)
-                        .RequireAuthorization(Policies.ViewUsers)
-                        .ValidateRequest<GetUsersWithPaginationQuery>();
-            groupBuilder.MapPut(UpdateUser, "{id}").RequireAuthorization(Policies.ManageUsers);
-        }
-
-
+        groupBuilder.MapGet(GetUsersWithPagination)
+                    .RequireAuthorization(Policies.ViewUsers)
+                    .ValidateRequest<GetUsersWithPaginationQuery>();
+        groupBuilder.MapPut(UpdateUser, "{id}").RequireAuthorization(Policies.ManageUsers);
     }
 
-    [EnableRateLimiting(RateLimitPolicies.Login)]
+    //[EnableRateLimiting(RateLimitPolicies.Login)]
     public async Task<Ok<AuthenticationResult>> LoginUser(ISender sender, LoginRequest request)
     {
         var result = await sender.Send(new LoginUserCommand(request.Email, request.Password));
         return TypedResults.Ok(result);
     }
-    public async Task<Created<RegisterUserResponse>> RegisterUser(ISender sender, RegisterRequest request)
+    public async Task<Created> RegisterUser(ISender sender, string id, RegisterRequest request)
     {
-        var (_, userId) = await sender.Send(new RegisterUserCommand(request.Email, request.Password));
-        return TypedResults.Created($"/api/Users/{userId}", new RegisterUserResponse(userId));
+        await sender.Send(new RegisterUserCommand(id, request.Email, request.Password));
+        return TypedResults.Created($"/api/Users/{id}");
     }
 
     public async Task<Ok<PaginatedList<UserBriefDto>>> GetUsersWithPagination(ISender sender, [AsParameters] GetUsersWithPaginationQuery query)

@@ -1,5 +1,4 @@
 ﻿using CleanArchitecture.Application.Common.Exceptions;
-using CleanArchitecture.Application.Common.Models;
 using CleanArchitecture.Application.Users.Records;
 using CleanArchitecture.Domain.Models;
 using FluentValidation.Results;
@@ -9,11 +8,11 @@ namespace CleanArchitecture.Application.Users.Commands;
 
 // Email is intentionally not part of this command: changing it needs its own flow (verification,
 // UserName kept in sync, security stamp rotated). Phone number is the only plain profile field for now.
-public sealed record UpdateUserCommand(string Id, string? PhoneNumber, string ConcurrencyStamp) : IRequest<Result>;
+public sealed record UpdateUserCommand(string Id, string? PhoneNumber, string? ConcurrencyStamp) : IRequest;
 
-public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userManager) : IRequestHandler<UpdateUserCommand, Result>
+public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userManager) : IRequestHandler<UpdateUserCommand>
 {
-    public async Task<Result> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
+    public async Task Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
         var user = await userManager.FindByIdAsync(request.Id)
                    ?? throw new NotFoundException("Users", request.Id);
@@ -46,7 +45,6 @@ public sealed class UpdateUserCommandHandler(UserManager<ApplicationUser> userMa
             throw new Common.Exceptions.ValidationException(result.Errors.Select(e => new ValidationFailure("UpdateUser", e.Description)));
         }
 
-        return Result.Success();
     }
 
     private static UserDetailsDto ToDetails(ApplicationUser user) =>

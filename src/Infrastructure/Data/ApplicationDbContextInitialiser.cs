@@ -56,7 +56,7 @@ public static class InitialiserExtensions
         public async Task TrySeedAsync()
         {
             // Default roles
-            var administratorRole = new IdentityRole(Roles.Administrator);
+            var administratorRole = new IdentityRole(AppRoles.Administrator);
 
             if (roleManager.Roles.All(r => r.Name != administratorRole.Name))
             {
@@ -65,7 +65,7 @@ public static class InitialiserExtensions
 
             // Scopes carried by the Administrator role. The ViewUsers/ManageUsers/DeleteUsers policies
             // read "scope" claims, and the login copies them from the role into the token.
-            var storedAdministratorRole = await roleManager.FindByNameAsync(Roles.Administrator);
+            var storedAdministratorRole = await roleManager.FindByNameAsync(AppRoles.Administrator);
             if (storedAdministratorRole is not null)
             {
                 var existingClaims = await roleManager.GetClaimsAsync(storedAdministratorRole);

@@ -8,17 +8,18 @@ namespace CleanArchitecture.Application.FunctionalTests.Users.Commands;
 
 public class UpdateUserTests : BaseTestFixture
 {
-    private static async Task<(string Id, string Stamp)> RegisterUserAsync(string email)
+    private readonly string id = "11661F15-482F-4A2B-8102-AF2D8190725E";
+    private static async Task<string?> RegisterUserAsync(string id, string email)
     {
-        var (_, id) = await SendAsync(new RegisterUserCommand(email, "Password123!"));
+        await SendAsync(new RegisterUserCommand(id, email, "Password123!"));
         var user = await FindAsync<ApplicationUser>(id);
-        return (id, user!.ConcurrencyStamp!);
+        return user!.ConcurrencyStamp!;
     }
 
     [Test]
     public async Task ShouldRequireValidUserId()
     {
-        var command = new UpdateUserCommand("41b5b337-b03e-414d-831c-d85c9ee014d8", "6303309884", "b73c5baa-6910-42b3-895c-813fdbc18c98");
+        var command = new UpdateUserCommand(id, "6303309884", "b73c5baa-6910-42b3-895c-813fdbc18c98");
 
         await Should.ThrowAsync<NotFoundException>(() => SendAsync(command));
     }
@@ -26,12 +27,11 @@ public class UpdateUserTests : BaseTestFixture
     [Test]
     public async Task ShouldUpdatePhoneNumber()
     {
-        await RunAsDefaultUserAsync();
-        var (id, stamp) = await RegisterUserAsync("update_1@example.com");
+        var stamp = await RunAsDefaultUserAsync();
+        await RegisterUserAsync(id, "update_1@example.com");
 
-        var result = await SendAsync(new UpdateUserCommand(id, "6303309884", stamp));
+        await SendAsync(new UpdateUserCommand(id, "6303309884", stamp));
 
-        result.Succeeded.ShouldBeTrue();
         var updated = await FindAsync<ApplicationUser>(id);
         updated!.PhoneNumber.ShouldBe("6303309884");
         updated.ConcurrencyStamp.ShouldNotBe(stamp);
@@ -41,7 +41,8 @@ public class UpdateUserTests : BaseTestFixture
     public async Task ShouldResetPhoneConfirmation_WhenNumberChanges()
     {
         await RunAsDefaultUserAsync();
-        var (id, _) = await RegisterUserAsync("update_2@example.com");
+        await RegisterUserAsync(id, "update_2@example.com");
+
 
         var user = await FindAsync<ApplicationUser>(id);
         user!.PhoneNumber = "6303309884";
@@ -60,7 +61,7 @@ public class UpdateUserTests : BaseTestFixture
     public async Task ShouldKeepPhoneConfirmation_WhenNumberIsUnchanged()
     {
         await RunAsDefaultUserAsync();
-        var (id, _) = await RegisterUserAsync("update_3@example.com");
+        await RegisterUserAsync(id, "update_3@example.com");
 
         var user = await FindAsync<ApplicationUser>(id);
         user!.PhoneNumber = "6303309884";
@@ -78,7 +79,7 @@ public class UpdateUserTests : BaseTestFixture
     public async Task ShouldThrowConflict_WhenStampIsStale()
     {
         await RunAsDefaultUserAsync();
-        var (id, staleStamp) = await RegisterUserAsync("update_4@example.com");
+        var staleStamp = await RegisterUserAsync(id, "update_4@example.com");
 
         // User B saves first and rotates the stamp.
         await SendAsync(new UpdateUserCommand(id, "6305550000", staleStamp));

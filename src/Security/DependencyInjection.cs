@@ -6,14 +6,14 @@ using CleanArchitecture.Domain.Enums;
 using CleanArchitecture.Security;
 using CleanArchitecture.Security.Identity;
 using CleanArchitecture.Security.Token;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.Extensions.Options;
 
 namespace Microsoft.Extensions.DependencyInjection;
 
@@ -54,7 +54,7 @@ public static class DependencyInjection
         // Policies only read claims, so they are the same for every token format.
         builder.Services.AddAuthorization(options =>
         {
-            options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(Roles.Administrator)); // deliberately role-only, no scope exists for this yet
+            options.AddPolicy(Policies.CanPurge, policy => policy.RequireRole(AppRoles.Administrator)); // deliberately role-only, no scope exists for this yet
             options.AddPolicy(Policies.ViewUsers, p => p.RequireClaim("scope", "read"));
             options.AddPolicy(Policies.ManageUsers, p => p.RequireClaim("scope", "write"));
             options.AddPolicy(Policies.DeleteUsers, p => p.RequireClaim("scope", "delete"));
@@ -109,34 +109,19 @@ public static class DependencyInjection
             .Validate(s => s.ExpiryMinutes is > 0 and <= 1440, "Authentication:JwtSettings:ExpiryMinutes must be between 1 and 1440.")
             .ValidateOnStart();
 
-        var jwtSecret = authOption == TokenFormat.Jwt ? GetJwtSecret(builder) : string.Empty;
+        var jwtSecret = GetJwtSecret(builder);
 
-        builder.Services.AddAuthentication(options =>
-        {
-            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-        })
-        .AddJwtBearer(options =>
-        {
-            options.TokenValidationParameters = new TokenValidationParameters
+        // Same scheme and endpoints as Bearer mode; only the access token format changes.
+        // Refresh tokens keep Identity's default protector.
+        builder.Services.AddAuthentication(IdentityConstants.BearerScheme)
+            .AddBearerToken(IdentityConstants.BearerScheme);
+
+        builder.Services.AddOptions<BearerTokenOptions>(IdentityConstants.BearerScheme)
+            .Configure<IOptions<JwtSettings>, TimeProvider>((options, jwt, time) =>
             {
-                ValidateIssuer = true,
-                ValidateAudience = true,
-                ValidateLifetime = true,
-                ValidateIssuerSigningKey = true,
-                // Accept only the algorithm the token service signs with.
-                ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 },
-                // Default skew is 5 minutes, which silently lengthens every token's lifetime.
-                ClockSkew = TimeSpan.FromMinutes(1),
-                //coming from appsettings.json
-                ValidIssuer = builder.Configuration["Authentication:JwtSettings:Issuer"],
-                ValidAudience = builder.Configuration["Authentication:JwtSettings:Audience"],
-                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret))
-            };
-
-            options.IncludeErrorDetails = true;
-        });
-
+                options.BearerTokenExpiration = TimeSpan.FromMinutes(jwt.Value.ExpiryMinutes);
+                options.BearerTokenProtector = new JwtTicketFormat(jwt.Value, jwtSecret, time);
+            });
     }
 
     private static string GetJwtSecret(IHostApplicationBuilder builder)
